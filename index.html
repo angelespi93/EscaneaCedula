@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Digitalizar Documento — PDF A4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0D1016;
+    --bg-elevated:#171B22;
+    --bg-elevated-2:#1F252F;
+    --line:#2B313D;
+    --line-soft:#232833;
+    --text:#EAE7E0;
+    --text-soft:#8C919C;
+    --gold:#C9A46B;
+    --gold-deep:#A9793F;
+    --gold-bright:#DDBC85;
+    --ink-on-gold:#161A1F;
+    --ok:#7CB292;
+    --radius:2px;
+    --shadow: 0 20px 44px -22px rgba(0,0,0,0.65);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(234,231,224,0.05) 1px, transparent 0);
+    background-size: 22px 22px;
+  }
+
+  .wrap{max-width:960px;margin:0 auto;padding:48px 24px 96px;}
+
+  header.hero{
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    padding-bottom:36px;
+    border-bottom:1px solid var(--line);
+    margin-bottom:44px;
+  }
+  .eyebrow{
+    font-family:'Inter',sans-serif;
+    font-size:12px;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    color:var(--gold);
+    font-weight:600;
+  }
+  h1{
+    font-family:'Fraunces',serif;
+    font-weight:500;
+    font-size:clamp(32px,5vw,50px);
+    line-height:1.08;
+    margin:0;
+    color:var(--text);
+    letter-spacing:-0.01em;
+  }
+  h1 em{font-style:italic;color:var(--gold);}
+  .lede{
+    font-size:16px;
+    color:var(--text-soft);
+    max-width:52ch;
+    line-height:1.55;
+    margin:0;
+  }
+
+  .stamp{
+    position:relative;
+    align-self:flex-start;
+    margin-top:4px;
+    font-family:'Fraunces',serif;
+    font-style:italic;
+    font-size:13px;
+    color:var(--gold-bright);
+    border:1px solid var(--gold-deep);
+    border-radius:100px;
+    padding:6px 16px;
+    letter-spacing:.02em;
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:20px;
+    margin-bottom:28px;
+  }
+  @media (max-width:720px){
+    .grid{grid-template-columns:1fr;}
+  }
+
+  .slot{
+    background:var(--bg-elevated);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:20px;
+    box-shadow: var(--shadow);
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    transition:border-color .2s ease;
+  }
+  .slot.has-image{border-color:var(--gold-deep);}
+
+  .slot-head{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+  }
+  .slot-label{
+    font-family:'Fraunces',serif;
+    font-size:19px;
+    color:var(--text);
+  }
+  .slot-index{
+    font-size:11px;
+    letter-spacing:.14em;
+    color:var(--gold);
+    text-transform:uppercase;
+    font-weight:600;
+  }
+
+  .dropzone{
+    position:relative;
+    aspect-ratio:1.586/1; /* proporción tarjeta ID */
+    border:1.5px dashed var(--line);
+    border-radius:var(--radius);
+    background:var(--bg-elevated-2);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    cursor:pointer;
+    overflow:hidden;
+    transition:background .2s ease, border-color .2s ease;
+  }
+  .dropzone:hover{border-color:var(--gold-deep); background:#242B37;}
+  .dropzone.dragover{border-color:var(--gold); background:#2A3240;}
+  .dz-empty{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:8px;
+    padding:16px;
+    color:var(--text-soft);
+    pointer-events:none;
+  }
+  .dz-empty svg{width:26px;height:26px;stroke:var(--gold);}
+  .dz-empty span{font-size:13px;}
+  .dz-empty small{font-size:11px; color:#5E6470;}
+
+  .dropzone img{
+    width:100%; height:100%; object-fit:cover; display:block;
+  }
+  .clear-btn{
+    position:absolute; top:8px; right:8px;
+    background:rgba(13,16,22,0.85);
+    color:#fff;
+    border:1px solid rgba(255,255,255,0.15);
+    border-radius:100px;
+    width:26px;height:26px;
+    font-size:14px;
+    cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    z-index:2;
+  }
+
+  .upload-btns{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+  }
+  .btn-upload{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:7px;
+    font-family:'Inter',sans-serif;
+    font-size:13px;
+    font-weight:600;
+    padding:11px 10px;
+    border-radius:var(--radius);
+    cursor:pointer;
+    transition:background .2s ease, border-color .2s ease;
+  }
+  .btn-upload svg{width:16px;height:16px;flex-shrink:0;}
+  .btn-camera{
+    background:var(--gold);
+    color:var(--ink-on-gold);
+    border:1px solid var(--gold);
+  }
+  .btn-camera:hover{background:var(--gold-bright); border-color:var(--gold-bright);}
+  .btn-camera svg{stroke:var(--ink-on-gold);}
+  .btn-gallery{
+    background:transparent;
+    color:var(--text);
+    border:1px solid var(--line);
+  }
+  .btn-gallery:hover{border-color:var(--gold-deep); background:var(--bg-elevated-2);}
+  .btn-gallery svg{stroke:var(--text);}
+
+  .actions{
+    display:flex;
+    align-items:center;
+    gap:16px;
+    flex-wrap:wrap;
+    margin-top:8px;
+  }
+
+  button.primary{
+    font-family:'Inter',sans-serif;
+    font-weight:600;
+    font-size:14px;
+    letter-spacing:.02em;
+    background:var(--gold);
+    color:var(--ink-on-gold);
+    border:none;
+    padding:14px 26px;
+    border-radius:var(--radius);
+    cursor:pointer;
+    transition:background .2s ease, transform .15s ease;
+  }
+  button.primary:hover:not(:disabled){background:var(--gold-bright);}
+  button.primary:active:not(:disabled){transform:translateY(1px);}
+  button.primary:disabled{
+    background:#3A3F49; color:#787E8A; cursor:not-allowed;
+  }
+
+  .status{
+    font-size:13px;
+    color:var(--text-soft);
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .status.ok{color:var(--ok); font-weight:600;}
+
+  .preview-section{
+    margin-top:52px;
+    border-top:1px solid var(--line);
+    padding-top:36px;
+  }
+  .preview-title{
+    font-family:'Fraunces',serif;
+    font-size:20px;
+    color:var(--text);
+    margin:0 0 4px;
+  }
+  .preview-caption{
+    font-size:13px; color:var(--text-soft); margin:0 0 24px;
+  }
+
+  .a4-frame{
+    width:100%;
+    max-width:340px;
+    aspect-ratio:210/297;
+    background:#F7F3EA;
+    margin:0 auto;
+    border:1px solid var(--line);
+    box-shadow:var(--shadow);
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    padding:22px;
+    position:relative;
+  }
+  .a4-frame::before{
+    content:"A4";
+    position:absolute;
+    top:10px; left:12px;
+    font-size:10px;
+    letter-spacing:.16em;
+    color:#C7BFA8;
+    font-weight:600;
+  }
+  .a4-row{
+    display:flex;
+    gap:10px;
+    margin-top:22px;
+  }
+  .a4-slot{
+    flex:1;
+    aspect-ratio:1.586/1;
+    background:#EFE8D8;
+    border:1px solid #D8CFB8;
+    overflow:hidden;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .a4-slot img{width:100%;height:100%;object-fit:cover;}
+  .a4-slot span{font-size:9px;color:#B3AC97;}
+
+  footer{
+    margin-top:60px;
+    padding-top:22px;
+    border-top:1px solid var(--line);
+    font-size:12px;
+    color:#565C68;
+    display:flex;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <span class="eyebrow">Digitalización de documentos</span>
+    <h1>De la foto al <em>PDF</em>,<br>listo para presentar.</h1>
+    <p class="lede">Subí el anverso y el reverso de tu documento — cédula, carné o similar — y generá un PDF en hoja A4 con ambas caras, listo para imprimir o enviar.</p>
+    <span class="stamp">✓ Todo se procesa en tu navegador</span>
+  </header>
+
+  <section class="grid">
+    <div class="slot" id="slot-front">
+      <div class="slot-head">
+        <span class="slot-label">Anverso</span>
+        <span class="slot-index">Cara 01</span>
+      </div>
+      <div class="dropzone" id="dz-front">
+        <div class="dz-empty">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M12 4l-4 4M12 4l4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          <span>Foto del frente</span>
+          <small>JPG o PNG</small>
+        </div>
+      </div>
+      <div class="upload-btns">
+        <button type="button" class="btn-upload btn-camera" data-target="front" data-mode="camera">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="14" r="3.5"/></svg>
+          Tomar foto
+        </button>
+        <button type="button" class="btn-upload btn-gallery" data-target="front" data-mode="gallery">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="1.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-4 4-3-3-6 6"/></svg>
+          Galería
+        </button>
+      </div>
+      <input type="file" accept="image/*" capture="environment" id="input-front-camera" hidden>
+      <input type="file" accept="image/*" id="input-front-gallery" hidden>
+    </div>
+
+    <div class="slot" id="slot-back">
+      <div class="slot-head">
+        <span class="slot-label">Reverso</span>
+        <span class="slot-index">Cara 02</span>
+      </div>
+      <div class="dropzone" id="dz-back">
+        <div class="dz-empty">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M12 4l-4 4M12 4l4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          <span>Foto del dorso</span>
+          <small>JPG o PNG</small>
+        </div>
+      </div>
+      <div class="upload-btns">
+        <button type="button" class="btn-upload btn-camera" data-target="back" data-mode="camera">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="14" r="3.5"/></svg>
+          Tomar foto
+        </button>
+        <button type="button" class="btn-upload btn-gallery" data-target="back" data-mode="gallery">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="1.5"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-4 4-3-3-6 6"/></svg>
+          Galería
+        </button>
+      </div>
+      <input type="file" accept="image/*" capture="environment" id="input-back-camera" hidden>
+      <input type="file" accept="image/*" id="input-back-gallery" hidden>
+    </div>
+  </section>
+
+  <div class="actions">
+    <button class="primary" id="generate-btn" disabled>Generar PDF en A4</button>
+    <span class="status" id="status">Subí las dos caras del documento para continuar.</span>
+  </div>
+
+  <section class="preview-section">
+    <h2 class="preview-title">Vista previa de la hoja</h2>
+    <p class="preview-caption">Así se van a ubicar las dos caras en la hoja A4, una junto a la otra.</p>
+    <div class="a4-frame">
+      <div class="a4-row">
+        <div class="a4-slot" id="a4-front"><span>Anverso</span></div>
+        <div class="a4-slot" id="a4-back"><span>Reverso</span></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Digitalización de documentos</span>
+    <span>Formato de salida — A4</span>
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  const state = { front:null, back:null };
+
+  function setupSlot(key, dzId, a4Id){
+    const dz = document.getElementById(dzId);
+    const cameraInput = document.getElementById('input-' + key + '-camera');
+    const galleryInput = document.getElementById('input-' + key + '-gallery');
+    const a4 = document.getElementById(a4Id);
+
+    function loadFile(file){
+      if(!file || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = function(e){
+        state[key] = e.target.result;
+        renderSlot();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderSlot(){
+      dz.classList.add('has-image');
+      dz.innerHTML = '';
+      const img = document.createElement('img');
+      img.src = state[key];
+      const clearBtn = document.createElement('button');
+      clearBtn.className = 'clear-btn';
+      clearBtn.type = 'button';
+      clearBtn.setAttribute('aria-label','Quitar imagen');
+      clearBtn.textContent = '×';
+      clearBtn.addEventListener('click', function(ev){
+        ev.stopPropagation();
+        state[key] = null;
+        dz.classList.remove('has-image');
+        dz.innerHTML = '';
+        dz.appendChild(buildEmpty());
+        cameraInput.value = '';
+        galleryInput.value = '';
+        a4.innerHTML = '<span>' + (key==='front' ? 'Anverso' : 'Reverso') + '</span>';
+        updateButton();
+      });
+      dz.appendChild(img);
+      dz.appendChild(clearBtn);
+
+      a4.innerHTML = '';
+      const a4img = document.createElement('img');
+      a4img.src = state[key];
+      a4.appendChild(a4img);
+
+      updateButton();
+    }
+
+    function buildEmpty(){
+      const div = document.createElement('div');
+      div.className = 'dz-empty';
+      div.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M12 4l-4 4M12 4l4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><span>Foto ' + (key==='front' ? 'del frente' : 'del dorso') + '</span><small>JPG o PNG</small>';
+      return div;
+    }
+
+    cameraInput.addEventListener('change', function(e){
+      loadFile(e.target.files[0]);
+    });
+    galleryInput.addEventListener('change', function(e){
+      loadFile(e.target.files[0]);
+    });
+
+    // Arrastrar y soltar (útil en desktop)
+    dz.addEventListener('dragover', function(e){
+      e.preventDefault();
+      dz.classList.add('dragover');
+    });
+    dz.addEventListener('dragleave', function(){
+      dz.classList.remove('dragover');
+    });
+    dz.addEventListener('drop', function(e){
+      e.preventDefault();
+      dz.classList.remove('dragover');
+      const file = e.dataTransfer.files[0];
+      loadFile(file);
+    });
+  }
+
+  function updateButton(){
+    const btn = document.getElementById('generate-btn');
+    const status = document.getElementById('status');
+    if(state.front && state.back){
+      btn.disabled = false;
+      status.textContent = 'Listo para generar tu PDF.';
+      status.classList.add('ok');
+    } else {
+      btn.disabled = true;
+      status.classList.remove('ok');
+      status.textContent = 'Subí las dos caras del documento para continuar.';
+    }
+  }
+
+  setupSlot('front','dz-front','a4-front');
+  setupSlot('back','dz-back','a4-back');
+
+  // Botones "Tomar foto" / "Galería"
+  document.querySelectorAll('.btn-upload').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      const target = btn.getAttribute('data-target');
+      const mode = btn.getAttribute('data-mode');
+      const inputId = 'input-' + target + '-' + mode;
+      document.getElementById(inputId).click();
+    });
+  });
+
+  function getImageDims(src){
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve({w:img.naturalWidth, h:img.naturalHeight});
+      img.src = src;
+    });
+  }
+
+  document.getElementById('generate-btn').addEventListener('click', async function(){
+    const btn = this;
+    const status = document.getElementById('status');
+    btn.disabled = true;
+    status.classList.remove('ok');
+    status.textContent = 'Generando PDF…';
+
+    try{
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit:'mm', format:'a4' });
+
+      const pageW = 210, pageH = 297;
+      const margin = 15;
+      const usableW = pageW - margin*2;
+      const gap = 8;
+      const slotW = (usableW - gap) / 2;
+      const rowY = margin + 20; // deja espacio para un título arriba
+
+      const images = [
+        { src: state.front, label: 'Anverso' },
+        { src: state.back, label: 'Reverso' }
+      ];
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(11);
+      doc.setTextColor(60,60,60);
+      doc.text('Documento digitalizado', margin, margin + 6);
+
+      for(let i=0; i<images.length; i++){
+        const dims = await getImageDims(images[i].src);
+        const ratio = dims.w / dims.h;
+        let drawW = slotW;
+        let drawH = drawW / ratio;
+
+        const x = margin + i * (slotW + gap);
+        const y = rowY;
+
+        const format = images[i].src.substring(images[i].src.indexOf('/')+1, images[i].src.indexOf(';')).toUpperCase();
+        doc.addImage(images[i].src, format === 'PNG' ? 'PNG' : 'JPEG', x, y, drawW, drawH);
+      }
+
+      doc.save('documento.pdf');
+      status.textContent = 'PDF generado y descargado.';
+      status.classList.add('ok');
+    } catch(err){
+      status.textContent = 'Ocurrió un error al generar el PDF.';
+      console.error(err);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>
